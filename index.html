@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo Code Bot Minecraft TPA</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #09090b;
+      color: #f4f4f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .box {
+      width: 100%;
+      max-width: 520px;
+      background: #111115;
+      border: 1px solid #27272a;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      color: #ffffff;
+    }
+    p.sub {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: #a1a1aa;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #d4d4d8;
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 9px;
+      border: 1px solid #2e2e36;
+      background: #18181f;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus {
+      border-color: #3b82f6;
+    }
+    button.ok-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      border: none;
+      border-radius: 9px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.ok-btn:active {
+      background: #1d4ed8;
+    }
+    .result-box {
+      margin-top: 18px;
+      display: none;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: #4ade80;
+    }
+    button.copy-btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid #3f3f46;
+      background: #1f1f27;
+      color: #ffffff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    pre {
+      margin: 0;
+      padding: 12px;
+      background: #050507;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      color: #e4e4e7;
+      font-size: 12px;
+      line-height: 1.45;
+      max-height: 300px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .err {
+      margin-top: 10px;
+      color: #f87171;
+      font-size: 13px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>⚡ Tạo Lệnh Chạy Bot Minecraft (Termux)</h2>
+    <p class="sub">Nhập IP và Port server Java, bấm OK rồi sao chép dán thẳng vào Termux.</p>
+
+    <label for="ipInput">IP Server (trên)</label>
+    <input id="ipInput" type="text" placeholder="Ví dụ: zenithmc.vn hoặc node1.aternos.me" />
+
+    <label for="portInput">Port Server (dưới)</label>
+    <input id="portInput" type="number" placeholder="Mặc định: 25565" value="25565" />
+
+    <div id="errMsg" class="err">Vui lòng nhập IP server hợp lệ!</div>
+    <button class="ok-btn" onclick="taoCode()">OK</button>
+
+    <div id="resultBox" class="result-box">
+      <div class="result-header">
+        <span>✅ Đã tạo sẵn lệnh chạy cho Termux</span>
+        <button class="copy-btn" onclick="saoChep()">Sao chép</button>
+      </div>
+      <pre id="outputCode"></pre>
+    </div>
+  </div>
+
+  <script>
+    function taoCode() {
+      const ip = document.getElementById('ipInput').value.trim();
+      const portRaw = document.getElementById('portInput').value.trim();
+      const port = portRaw ? parseInt(portRaw, 10) : 25565;
+      const errEl = document.getElementById('errMsg');
+      const resBox = document.getElementById('resultBox');
+      const outEl = document.getElementById('outputCode');
+
+      if (!ip) {
+        errEl.style.display = 'block';
+        resBox.style.display = 'none';
+        return;
+      }
+
+      errEl.style.display = 'none';
+
+      const termuxCommand =
+`mkdir -p ~/mcbot && cat << 'EOF' > ~/mcbot/bot.js
+const mineflayer = require('mineflayer');
+
+const bot = mineflayer.createBot({
+  host: '${ip}',
+  port: ${port},
+  username: 'BotTPA_123',
+  viewDistance: 'tiny'
+});
+
+const MAT_KHAU = 'MatKhau123';
+let daDangNhap = false;
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+bot.on('spawn', async () => {
+  if (daDangNhap) return;
+  daDangNhap = true;
+  console.log('[BOT] Da vao server ${ip}:${port}');
+
+  await sleep(2500);
+  bot.chat(\`/login \${MAT_KHAU}\`);
+  await sleep(1200);
+  bot.chat(\`/register \${MAT_KHAU} \${MAT_KHAU}\`);
+  await sleep(2500);
+
+  const compass = bot.inventory.items().find(item => item.name === 'compass');
+  if (compass) {
+    await bot.equip(compass, 'hand');
+    await sleep(300);
+    bot.activateItem();
+  }
+});
+
+bot.on('windowOpen', async (window) => {
+  await sleep(600);
+  const items = window.containerItems();
+
+  const starItem = items.find(item => item.name === 'nether_star');
+  if (starItem) {
+    await bot.clickWindow(starItem.slot, 0, 0);
+    await sleep(1200);
+    if (bot.currentWindow) await bot.clickWindow(13, 0, 0);
+    return;
+  }
+
+  const greenGlass = items.find(item =>
+    item.name === 'lime_stained_glass_pane' ||
+    item.name === 'green_stained_glass_pane' ||
+    item.name === 'lime_stained_glass' ||
+    item.name === 'green_stained_glass'
+  );
+
+  if (greenGlass) {
+    await bot.clickWindow(greenGlass.slot, 0, 0);
+    await sleep(1000);
+    if (bot.currentWindow) await bot.clickWindow(0, 0, 0);
+  }
+});
+
+bot.on('chat', (username, message) => {
+  if (username === bot.username) return;
+  if (message.trim().toLowerCase() === 'bot123') {
+    bot.chat(\`/tpa \${username}\`);
+    console.log(\`[TPA] Da gui /tpa toi \${username}\`);
+  }
+});
+
+bot.on('kicked', (reason) => console.log('[KICK]', reason));
+bot.on('error', (err) => console.log('[LOI]', err.message));
+EOF
+node ~/mcbot/bot.js`;
+
+      outEl.textContent = termuxCommand;
+      resBox.style.display = 'block';
+    }
+
+    function saoChep() {
+      const text = document.getElementById('outputCode').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.textContent = 'Đã chép!';
+        setTimeout(() => { btn.textContent = 'Sao chép'; }, 1500);
+      });
+    }
+  </script>
+</body>
+</html>
